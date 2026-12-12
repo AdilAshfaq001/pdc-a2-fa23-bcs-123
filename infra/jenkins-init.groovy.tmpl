@@ -1,0 +1,23 @@
+// One-time Jenkins bootstrap (removed after first start).
+import jenkins.model.*
+import hudson.security.*
+import jenkins.install.InstallState
+
+def j = Jenkins.get()
+
+def realm = new HudsonPrivateSecurityRealm(false)          // no self sign-up
+if (realm.getUser("admin") == null) { realm.createAccount("admin", "__ADMIN_PW__") }
+j.setSecurityRealm(realm)
+
+def auth = new FullControlOnceLoggedInAuthorizationStrategy()
+auth.setAllowAnonymousRead(true)                            // "Allow anonymous read access"
+j.setAuthorizationStrategy(auth)                            // "Logged-in users can do anything"
+
+def loc = JenkinsLocationConfiguration.get()
+loc.setUrl("http://__PUBLIC_IP__:8080/")
+loc.save()
+
+j.setNumExecutors(2)
+if (!j.installState.isSetupComplete()) { InstallState.INITIAL_SETUP_COMPLETED.initializeState() }
+j.save()
+println "bootstrap: admin user, security and URL configured"

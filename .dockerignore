@@ -1,0 +1,5 @@
+*
+!app/
+!artifacts/model.pt
+!artifacts/metrics.json
+app/__pycache__/

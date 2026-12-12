@@ -1,0 +1,20 @@
+# credentials and local tooling - never commit
+.secrets/
+.venv/
+.tools/
+*.pem
+kaggle.json
+access_token
+
+# model artifacts (live in Kaggle datasets / Docker image, not git)
+*.pt
+*.pth
+artifacts/
+
+# course handout
+Assignment-2-PDC.pdf
+
+# misc
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
