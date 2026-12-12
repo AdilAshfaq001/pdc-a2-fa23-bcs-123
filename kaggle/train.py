@@ -23,7 +23,7 @@ BATCH_PER_GPU = 128
 LR_FIRST = 0.05         # peak LR for global batch 256 (SGD + nesterov)
 LR_RETRAIN = 0.003
 WD = 5e-5
-DECODE_WORKERS = 4
+DECODE_WORKERS = 16      # image reads from /kaggle/input are I/O-latency bound
 
 import os, sys, json, time, random, math, mmap, csv, socket, subprocess, threading, queue
 import multiprocessing as mp
