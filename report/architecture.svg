@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+    <style>
+      .box{fill:#fff;stroke:#334155;stroke-width:1.4;rx:8}
+      .grp{fill:#f8fafc;stroke:#94a3b8;stroke-dasharray:5 4;stroke-width:1.2}
+      .t{font-weight:600;fill:#0f172a}
+      .s{fill:#475569;font-size:11.5px}
+      .g{font-weight:700;fill:#64748b;font-size:12px;letter-spacing:.5px}
+      .ln{stroke:#334155;stroke-width:1.5;fill:none;marker-end:url(#a)}
+      .lb{fill:#1e293b;font-size:11.5px}
+      .ok{fill:#ecfdf5;stroke:#059669}
+      .no{fill:#fef2f2;stroke:#dc2626}
+    </style>
+  </defs>
+
+  <!-- Groups -->
+  <rect class="grp" x="10" y="10" width="200" height="450" rx="10"/>
+  <text class="g" x="22" y="32">GITHUB</text>
+  <rect class="grp" x="230" y="10" width="420" height="450" rx="10"/>
+  <text class="g" x="242" y="32">AWS EC2 "PDC-A2" (m7i-flex.large, ap-southeast-2, Elastic IP)</text>
+  <rect class="grp" x="670" y="10" width="320" height="300" rx="10"/>
+  <text class="g" x="682" y="32">KAGGLE (GPU T4 x2)</text>
+  <rect class="grp" x="670" y="330" width="320" height="130" rx="10"/>
+  <text class="g" x="682" y="352">DOCKER HUB</text>
+
+  <!-- GitHub -->
+  <rect class="box" x="25" y="50" width="170" height="80"/>
+  <text class="t" x="40" y="74">Repo pdc-a2-fa23-bcs-123</text>
+  <text class="s" x="40" y="94">split.py, train/test.txt</text>
+  <text class="s" x="40" y="110">kaggle/, app/, Dockerfile</text>
+  <rect class="box" x="25" y="160" width="170" height="60"/>
+  <text class="t" x="40" y="184">git push</text>
+  <text class="s" x="40" y="203">data/batch_XX.csv</text>
+  <rect class="box" x="25" y="250" width="170" height="60"/>
+  <text class="t" x="40" y="274">Webhook (push)</text>
+  <text class="s" x="40" y="293">:8080/github-webhook/</text>
+
+  <!-- Jenkins -->
+  <rect class="box" x="250" y="50" width="380" height="250"/>
+  <text class="t" x="265" y="74">Jenkins Freestyle job: pdc-a2-retrain-deploy</text>
+  <text class="s" x="265" y="94">Credentials: kaggle-api-token, dockerhub-token</text>
+  <text class="s" x="265" y="120">1. git diff HEAD~1 HEAD -- data/  (no batch → stop)</text>
+  <text class="s" x="265" y="140">   kaggle datasets version (batches) → wait "ready"</text>
+  <text class="s" x="265" y="160">2. kaggle kernels push -p kaggle/ --accelerator T4 x2</text>
+  <text class="s" x="265" y="180">3. poll kaggle kernels status (40 min timeout)</text>
+  <text class="s" x="265" y="200">4. kaggle kernels output → model.pt, metrics.json</text>
+  <text class="s" x="265" y="220">5. Gate: new accuracy &gt; curl :8000/accuracy ?</text>
+  <rect class="box ok" x="265" y="232" width="200" height="56"/>
+  <text class="s" x="273" y="250">yes: ckpt version, docker build,</text>
+  <text class="s" x="273" y="266">push :latest + :build-N, redeploy</text>
+  <text class="t" x="273" y="282" fill="#047857">"model deployed"</text>
+  <rect class="box no" x="475" y="232" width="145" height="56"/>
+  <text class="s" x="483" y="252">no: keep app + image</text>
+  <text class="t" x="483" y="276" fill="#b91c1c">"model rejected"</text>
+
+  <!-- App -->
+  <rect class="box" x="250" y="330" width="380" height="110"/>
+  <text class="t" x="265" y="354">Docker container food101-app (port 8000)</text>
+  <text class="s" x="265" y="374">FastAPI + ResNet-50 (CPU), --restart always</text>
+  <text class="s" x="265" y="394">GET /accuracy  ← metrics.json in the image</text>
+  <text class="s" x="265" y="414">POST /predict (field "image") → label, confidence</text>
+  <text class="s" x="265" y="432">grader: 200 test images</text>
+
+  <!-- Kaggle -->
+  <rect class="box" x="685" y="50" width="290" height="70"/>
+  <text class="t" x="700" y="74">Datasets</text>
+  <text class="s" x="700" y="93">dansbecker/food-101 (images, 5 GB)</text>
+  <text class="s" x="700" y="109">fa23-bcs-123-batches · fa23-bcs-123-ckpt</text>
+  <rect class="box" x="685" y="140" width="290" height="155"/>
+  <text class="t" x="700" y="164">Kernel train.py (PyTorch DDP)</text>
+  <text class="s" x="700" y="184">GPU 0 ⟷ NCCL all-reduce ⟷ GPU 1</text>
+  <text class="s" x="700" y="204">ResNet-50, AMP, batch 2×128</text>
+  <text class="s" x="700" y="224">first run: train.txt, 16 epochs</text>
+  <text class="s" x="700" y="244">retrain: model.pt + batch + 30k, 5 ep</text>
+  <text class="s" x="700" y="264">top-1 on test.txt → metrics.json</text>
+  <text class="s" x="700" y="282">outputs: model.pt, metrics.json</text>
+
+  <!-- Docker Hub -->
+  <rect class="box" x="685" y="370" width="290" height="70"/>
+  <text class="t" x="700" y="394">adilashfaq/fa23-bcs-123-food101</text>
+  <text class="s" x="700" y="414">tags: latest, build-0, build-N</text>
+
+  <!-- arrows -->
+  <path class="ln" d="M110,130 L110,160"/>
+  <path class="ln" d="M110,220 L110,250"/>
+  <path class="ln" d="M195,280 L250,200"/>
+  <text class="lb" x="200" y="226">trigger</text>
+  <path class="ln" d="M630,140 L685,90"/>
+  <text class="lb" x="636" y="104">upload batch</text>
+  <path class="ln" d="M630,165 L685,190"/>
+  <text class="lb" x="636" y="168">push kernel</text>
+  <path class="ln" d="M685,240 L630,200"/>
+  <text class="lb" x="636" y="236">output</text>
+  <path class="ln" d="M465,262 C560,330 640,370 685,400"/>
+  <text class="lb" x="560" y="330">docker push</text>
+  <path class="ln" d="M365,288 L365,330"/>
+  <text class="lb" x="372" y="316">docker run</text>
+  <path class="ln" d="M465,248 C560,240 650,140 685,110"/>
+</svg>
