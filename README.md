@@ -55,7 +55,8 @@ GitHub push → webhook `http://54.252.150.21:8080/github-webhook/` → `jenkins
 1. find the batch CSV added/changed in the last commit under `data/` (none → stop);
    upload it as a new version of the batches dataset and wait until it is ready;
 2. `kaggle kernels push -p kaggle/ --accelerator NvidiaTeslaT4` (GPU T4 x2);
-3. poll `kaggle kernels status` (40 min timeout, fail on error);
+3. poll `kaggle kernels status`: keep waiting while the run is queued or running (up to 12 h),
+   fail only if Kaggle reports an error;
 4. `kaggle kernels output` → `model.pt`, `metrics.json`;
 5. gate: new accuracy vs. `curl $APP_URL/accuracy` (0 if down) —
    better → new checkpoint version, `docker build`, push `:latest` + `:build-$BUILD_NUMBER`,

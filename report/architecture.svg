@@ -45,7 +45,7 @@
   <text class="s" x="265" y="120">1. git diff HEAD~1 HEAD -- data/  (no batch → stop)</text>
   <text class="s" x="265" y="140">   kaggle datasets version (batches) → wait "ready"</text>
   <text class="s" x="265" y="160">2. kaggle kernels push -p kaggle/ --accelerator T4 x2</text>
-  <text class="s" x="265" y="180">3. poll kaggle kernels status (40 min timeout)</text>
+  <text class="s" x="265" y="180">3. poll kaggle kernels status (wait ≤12 h, fail on error)</text>
   <text class="s" x="265" y="200">4. kaggle kernels output → model.pt, metrics.json</text>
   <text class="s" x="265" y="220">5. Gate: new accuracy &gt; curl :8000/accuracy ?</text>
   <rect class="box ok" x="265" y="232" width="200" height="56"/>

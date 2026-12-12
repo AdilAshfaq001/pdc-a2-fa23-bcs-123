@@ -14,7 +14,7 @@ IMAGE="$DOCKERHUB_USER/fa23-bcs-123-food101"
 APP_URL="http://localhost:8000"
 APP_PORT=8000
 CONTAINER="food101-app"
-KERNEL_TIMEOUT_MIN=40
+MAX_WAIT_HOURS=12          # Kaggle may queue GPU runs: wait while queued/running, fail only on a Kaggle error
 
 export KAGGLE_API_TOKEN="$KAGGLE_TOKEN_FILE"          # Kaggle CLI reads the token from this file
 export KAGGLE_CONFIG_DIR="$WORKSPACE/.kaggle-cfg"; mkdir -p "$KAGGLE_CONFIG_DIR"
@@ -62,24 +62,28 @@ sleep 30   # let the new version propagate before the kernel mounts it
 echo "=== [2] Start retraining on Kaggle (GPU T4 x2) ==="
 kaggle kernels push -p kaggle/ --accelerator NvidiaTeslaT4
 
-echo "=== [3] Wait for the Kaggle run (timeout ${KERNEL_TIMEOUT_MIN} min) ==="
-START=$(date +%s); SEEN_ACTIVE=0; sleep 60
+echo "=== [3] Wait for the Kaggle run (queued/running: keep waiting, up to ${MAX_WAIT_HOURS} h; fail only on a Kaggle error) ==="
+START=$(date +%s); SEEN_ACTIVE=0; LAST=""; LAST_PRINT=0; sleep 60
 while true; do
   st=$(kaggle kernels status "$KERNEL" 2>&1 || true)
   el=$(( ($(date +%s) - START) / 60 ))
-  echo "  [${el} min] $st"
-  case "$st" in
-    *KernelWorkerStatus.QUEUED*|*KernelWorkerStatus.RUNNING*) SEEN_ACTIVE=1 ;;
-    *KernelWorkerStatus.COMPLETE*) if [ "$SEEN_ACTIVE" = 1 ] || [ "$el" -ge 3 ]; then break; fi ;;
-    *KernelWorkerStatus.ERROR*|*KernelWorkerStatus.CANCEL*)
-      echo "ERROR: Kaggle run failed"
-      kaggle kernels output "$KERNEL" -p "$WORK/out" >/dev/null 2>&1 || true
+  state=$(echo "$st" | grep -oE 'KernelWorkerStatus\.[A-Z_]+' || echo "UNKNOWN (status check failed, retrying)")
+  if [ "$state" != "$LAST" ] || [ $((el - LAST_PRINT)) -ge 15 ]; then
+    echo "  [${el} min] $state"; LAST="$state"; LAST_PRINT=$el
+  fi
+  case "$state" in
+    KernelWorkerStatus.QUEUED|KernelWorkerStatus.RUNNING) SEEN_ACTIVE=1 ;;
+    KernelWorkerStatus.COMPLETE) if [ "$SEEN_ACTIVE" = 1 ] || [ "$el" -ge 5 ]; then break; fi ;;
+    KernelWorkerStatus.ERROR|KernelWorkerStatus.CANCEL*)
+      echo "ERROR: Kaggle reported $state for the run"
+      kaggle kernels output "$KERNEL" -p "$WORK/out" -q >/dev/null 2>&1 || true
       tail -40 "$WORK/out/train_log.txt" 2>/dev/null || true
       exit 1 ;;
   esac
-  if [ "$el" -ge "$KERNEL_TIMEOUT_MIN" ]; then echo "ERROR: Kaggle run timed out after ${KERNEL_TIMEOUT_MIN} min"; exit 1; fi
+  if [ "$el" -ge $((MAX_WAIT_HOURS * 60)) ]; then echo "ERROR: Kaggle run not finished after ${MAX_WAIT_HOURS} h"; exit 1; fi
   sleep 60
 done
+echo "  Kaggle run finished after ${el} min (including time in the Kaggle queue)"
 
 echo "=== [4] Download model.pt and metrics.json ==="
 kaggle kernels output "$KERNEL" -p "$WORK/out" -q
