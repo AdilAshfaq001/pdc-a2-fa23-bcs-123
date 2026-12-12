@@ -55,7 +55,7 @@ echo "$BATCH_NAME" > "$WORK/batches/batch_name.txt"
 echo "$BUILD_NUMBER" > "$WORK/batches/build_id.txt"
 echo "FA23-BCS-123 split (split.py) + latest data batch" > "$WORK/batches/split_marker.txt"
 printf '{"title":"fa23-bcs-123-batches","id":"%s","licenses":[{"name":"CC0-1.0"}]}\n' "$BATCH_DATASET" > "$WORK/batches/dataset-metadata.json"
-kaggle datasets version -p "$WORK/batches" -m "$BATCH_NAME (Jenkins build $BUILD_NUMBER)"
+kaggle datasets version -q -p "$WORK/batches" -m "$BATCH_NAME (Jenkins build $BUILD_NUMBER)"
 wait_dataset_ready "$BATCH_DATASET"
 sleep 30   # let the new version propagate before the kernel mounts it
 
@@ -78,11 +78,11 @@ while true; do
       exit 1 ;;
   esac
   if [ "$el" -ge "$KERNEL_TIMEOUT_MIN" ]; then echo "ERROR: Kaggle run timed out after ${KERNEL_TIMEOUT_MIN} min"; exit 1; fi
-  sleep 30
+  sleep 60
 done
 
 echo "=== [4] Download model.pt and metrics.json ==="
-kaggle kernels output "$KERNEL" -p "$WORK/out"
+kaggle kernels output "$KERNEL" -p "$WORK/out" -q
 test -s "$WORK/out/model.pt" && test -s "$WORK/out/metrics.json"
 grep -h "GPU count" "$WORK/out/train_log.txt" | head -2 || true
 python3 - "$WORK/out/metrics.json" "$BUILD_NUMBER" "$BATCH_NAME" <<'PY'
@@ -111,15 +111,15 @@ mkdir -p "$WORK/ckpt"
 cp "$WORK/out/model.pt" "$WORK/out/metrics.json" "$WORK/ckpt/"
 echo "FA23-BCS-123 checkpoint: model.pt + metrics.json of the deployed model" > "$WORK/ckpt/ckpt_marker.txt"
 printf '{"title":"fa23-bcs-123-ckpt","id":"%s","licenses":[{"name":"CC0-1.0"}]}\n' "$CKPT_DATASET" > "$WORK/ckpt/dataset-metadata.json"
-kaggle datasets version -p "$WORK/ckpt" -m "deployed build-$BUILD_NUMBER ($BATCH_NAME, acc $NEW_ACC)"
+kaggle datasets version -q -p "$WORK/ckpt" -m "deployed build-$BUILD_NUMBER ($BATCH_NAME, acc $NEW_ACC)"
 
 echo "=== [7] Deploy: build + push image, replace container ==="
 mkdir -p artifacts
 cp "$WORK/out/model.pt" "$WORK/out/metrics.json" artifacts/
-docker build -t "$IMAGE:latest" -t "$IMAGE:build-$BUILD_NUMBER" .
+docker build -q -t "$IMAGE:latest" -t "$IMAGE:build-$BUILD_NUMBER" .
 echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin
-docker push "$IMAGE:build-$BUILD_NUMBER"
-docker push "$IMAGE:latest"
+docker push -q "$IMAGE:build-$BUILD_NUMBER"
+docker push -q "$IMAGE:latest"
 docker logout
 docker rm -f "$CONTAINER" || true
 docker run -d --name "$CONTAINER" --restart always -p "$APP_PORT:8000" "$IMAGE:build-$BUILD_NUMBER"
